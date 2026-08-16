@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>JyP Electricidad - Agenda</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#0F6E56" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+<style>
+  :root{
+    --surface-2:#ffffff; --surface-1:#f4f3ef; --surface-0:#f4f3ef;
+    --text-primary:#1a1a18; --text-secondary:#5f5e5a; --text-muted:#888780;
+    --border:#e3e1d8; --border-strong:#c9c7bc;
+    --bg-accent:#e6f1fb; --text-accent:#0c447c;
+    --bg-warning:#faeeda; --text-warning:#854f0b;
+    --bg-success:#eaf3de; --text-success:#27500a;
+    --radius:8px;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; background:var(--surface-0); color:var(--text-primary); font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif; font-size:14px;}
+  #app{max-width:720px; margin:0 auto; padding:1.25rem 1rem 3rem;}
+  h1{font-size:18px; font-weight:500; margin:0 0 1rem;}
+  input,select,button{font-family:inherit; font-size:14px;}
+  input,select{width:100%; height:36px; border:0.5px solid var(--border-strong); border-radius:var(--radius); padding:0 10px; background:var(--surface-2); color:var(--text-primary);}
+  button{height:36px; padding:0 14px; border-radius:var(--radius); border:0.5px solid var(--border-strong); background:var(--surface-2); color:var(--text-primary); cursor:pointer;}
+  button:hover{background:var(--surface-1);}
+  button.primary{background:var(--text-primary); color:#fff; border-color:var(--text-primary);}
+  .tab-btn{background:transparent;border:none;border-bottom:2px solid transparent;padding:6px 4px;font-size:14px;color:var(--text-secondary);cursor:pointer;height:auto;}
+  .tab-btn.active{color:var(--text-primary);border-bottom-color:var(--text-primary);font-weight:500;}
+  .card{background:var(--surface-2); border:0.5px solid var(--border); border-radius:12px; padding:1rem 1.25rem; margin-bottom:1.25rem;}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .metric{background:var(--surface-1);border-radius:var(--radius);padding:1rem;}
+  .metric-label{font-size:13px;color:var(--text-secondary);margin:0 0 4px;}
+  .metric-val{font-size:24px;font-weight:500;margin:0;}
+  .card-row{background:var(--surface-2);border:0.5px solid var(--border);border-radius:var(--radius);padding:0.75rem 1rem;margin-bottom:8px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;}
+  .badge{font-size:12px;padding:2px 8px;border-radius:var(--radius);white-space:nowrap;}
+  .badge-pendiente{background:var(--bg-warning);color:var(--text-warning);}
+  .badge-agendado{background:var(--bg-accent);color:var(--text-accent);}
+  .badge-en_curso{background:var(--bg-accent);color:var(--text-accent);}
+  .badge-terminado{background:var(--bg-success);color:var(--text-success);}
+  .btn-row{display:flex; gap:6px; flex-shrink:0; flex-wrap:wrap;}
+  .btn-sm{height:auto; padding:4px 10px; font-size:13px; color:var(--text-secondary);}
+  #err{display:none; font-size:13px; color:#a32d2d; margin-bottom:12px;}
+  #gate{max-width:360px; margin:4rem auto; text-align:center;}
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <h1>JyP Electricidad</h1>
+  <p style="color:var(--text-secondary); margin-bottom:1.5rem;">Iniciá sesión con Google para ver tus clientes, obras y agendar visitas en tu Calendar.</p>
+  <button class="primary" id="btn-login" style="width:100%;"><i class="ti ti-brand-google" style="vertical-align:-3px; margin-right:6px;"></i>Iniciar sesión con Google</button>
+</div>
+
+<div id="app" style="display:none;">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+    <h1>JyP Electricidad</h1>
+    <button class="btn-sm" id="btn-logout">Salir</button>
+  </div>
+
+  <div style="display:flex; gap:8px; margin-bottom:1.25rem; border-bottom:0.5px solid var(--border); padding-bottom:0.75rem;">
+    <button class="tab-btn" data-tab="clientes"><i class="ti ti-users" style="font-size:16px; vertical-align:-3px; margin-right:6px;"></i>Clientes</button>
+    <button class="tab-btn" data-tab="obras"><i class="ti ti-tool" style="font-size:16px; vertical-align:-3px; margin-right:6px;"></i>Obras</button>
+    <button class="tab-btn" data-tab="stats"><i class="ti ti-chart-bar" style="font-size:16px; vertical-align:-3px; margin-right:6px;"></i>Resumen</button>
+  </div>
+
+  <div id="err"></div>
+
+  <!-- CLIENTES -->
+  <div id="view-clientes" class="view">
+    <div class="card">
+      <p style="font-weight:500; font-size:15px; margin:0 0 12px;">Nuevo cliente</p>
+      <div class="grid2">
+        <input id="c-nombre" placeholder="Nombre y apellido" />
+        <input id="c-telefono" placeholder="Teléfono" />
+        <input id="c-direccion" placeholder="Dirección" style="grid-column:1/-1;" />
+        <input id="c-notas" placeholder="Notas (opcional)" style="grid-column:1/-1;" />
+      </div>
+      <button class="primary" id="btn-add-cliente" style="margin-top:12px;"><i class="ti ti-plus" style="margin-right:4px;"></i>Agregar cliente</button>
+    </div>
+    <div id="lista-clientes"></div>
+  </div>
+
+  <!-- OBRAS -->
+  <div id="view-obras" class="view" style="display:none;">
+    <div class="card">
+      <p id="o-form-title" style="font-weight:500; font-size:15px; margin:0 0 12px;">Nueva obra / trabajo</p>
+      <div class="grid2">
+        <select id="o-cliente" style="grid-column:1/-1;"></select>
+        <input id="o-titulo" placeholder="Título del trabajo" style="grid-column:1/-1;" />
+        <input id="o-horas" type="number" min="0" step="0.5" placeholder="Horas estimadas" />
+        <input id="o-fecha" type="date" />
+        <input id="o-hora" type="time" placeholder="Hora de la visita" />
+        <select id="o-estado">
+          <option value="pendiente">Pendiente</option>
+          <option value="agendado">Agendado</option>
+          <option value="en_curso">En curso</option>
+          <option value="terminado">Terminado</option>
+        </select>
+        <input id="o-notas" placeholder="Notas (opcional)" style="grid-column:1/-1;" />
+      </div>
+      <div style="margin-top:12px; display:flex; gap:8px;">
+        <button class="primary" id="btn-add-obra"><i class="ti ti-plus" style="margin-right:4px;"></i>Agregar obra</button>
+        <button id="btn-cancel-obra" style="display:none;">Cancelar</button>
+      </div>
+    </div>
+    <div id="lista-obras"></div>
+  </div>
+
+  <!-- STATS -->
+  <div id="view-stats" class="view" style="display:none;">
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:12px;">
+      <div class="metric"><p class="metric-label">Clientes</p><p class="metric-val" id="m-clientes">0</p></div>
+      <div class="metric"><p class="metric-label">Obras pendientes</p><p class="metric-val" id="m-pendientes">0</p></div>
+      <div class="metric"><p class="metric-label">Obras agendadas</p><p class="metric-val" id="m-agendadas">0</p></div>
+      <div class="metric"><p class="metric-label">Horas est. pendientes</p><p class="metric-val" id="m-horas">0</p></div>
+    </div>
+    <div id="proximas" style="margin-top:1.5rem;"></div>
+    <div id="en-curso" style="margin-top:1.5rem;"></div>
+  </div>
+</div>
+
+<!-- Firebase SDK -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import {
+  getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import {
+  getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+// ======= TODO: PEGÁ ACÁ TU CONFIGURACIÓN DE FIREBASE =======
+const firebaseConfig = {
+  apiKey: "AIzaSyC3orvs22j-eh9WxP93BawYcrDafe4OBTs",
+  authDomain: "agenda-jyp-electricidad.firebaseapp.com",
+  projectId: "agenda-jyp-electricidad",
+  storageBucket: "agenda-jyp-electricidad.firebasestorage.app",
+  messagingSenderId: "949233640322",
+  appId: "1:949233640322:web:8e76ef52cad552ad16259b"
+};
+// =============================================================
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const provider = new GoogleAuthProvider();
+provider.addScope('https://www.googleapis.com/auth/calendar.events');
+
+let uid = null;
+let calendarAccessToken = null;
+let clientes = [];
+let obras = [];
+let editingObraId = null;
+let unsubClientes = null, unsubObras = null;
+
+function showErr(msg, err){ if(err) console.error('Error Firestore:', err); const e=document.getElementById('err'); e.textContent=msg; e.style.display='block'; setTimeout(()=>e.style.display='none',8000); }
+function uidGen(){ return Math.random().toString(36).slice(2,10); }
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function estadoLabel(e){ return {pendiente:'Pendiente', agendado:'Agendado', en_curso:'En curso', terminado:'Terminado'}[e] || e; }
+function formatFecha(f){ const [y,m,d]=f.split('-'); return `${d}/${m}/${y}`; }
+function clienteNombre(id){ const c = clientes.find(x=>x.id===id); return c ? c.nombre : 'Cliente eliminado'; }
+
+document.getElementById('btn-login').addEventListener('click', async ()=>{
+  try{
+    const result = await signInWithPopup(auth, provider);
+    const cred = GoogleAuthProvider.credentialFromResult(result);
+    calendarAccessToken = cred.accessToken;
+  }catch(e){ showErr('No se pudo iniciar sesión: '+e.message); }
+});
+document.getElementById('btn-logout').addEventListener('click', ()=> signOut(auth));
+
+onAuthStateChanged(auth, (user)=>{
+  if(user){
+    uid = user.uid;
+    document.getElementById('gate').style.display='none';
+    document.getElementById('app').style.display='block';
+    subscribeData();
+  } else {
+    uid = null; calendarAccessToken = null;
+    if(unsubClientes) unsubClientes(); if(unsubObras) unsubObras();
+    document.getElementById('gate').style.display='block';
+    document.getElementById('app').style.display='none';
+  }
+});
+
+function subscribeData(){
+  const clientesRef = collection(db, 'users', uid, 'clientes');
+  const obrasRef = collection(db, 'users', uid, 'obras');
+  unsubClientes = onSnapshot(clientesRef, (snap)=>{
+    clientes = snap.docs.map(d=>({ id:d.id, ...d.data() }));
+    render();
+  }, (e)=> showErr('Error leyendo clientes: '+e.message));
+  unsubObras = onSnapshot(obrasRef, (snap)=>{
+    obras = snap.docs.map(d=>({ id:d.id, ...d.data() }));
+    render();
+  }, (e)=> showErr('Error leyendo obras: '+e.message));
+}
+
+function render(){ renderClientes(); renderObras(); renderStats(); }
+
+function renderClientes(){
+  const el = document.getElementById('lista-clientes');
+  const sel = document.getElementById('o-cliente');
+  sel.innerHTML = '<option value="">Seleccionar cliente</option>' + clientes.map(c=>`<option value="${c.id}">${escapeHtml(c.nombre)}</option>`).join('');
+  if(clientes.length===0){ el.innerHTML = '<p style="color:var(--text-muted); font-size:13px;">Todavía no cargaste clientes.</p>'; return; }
+  el.innerHTML = clientes.map(c=>`
+    <div class="card-row">
+      <div>
+        <p style="font-weight:500; margin:0 0 2px;">${escapeHtml(c.nombre)}</p>
+        <p style="color:var(--text-secondary); margin:0; font-size:13px;">${escapeHtml(c.telefono||'')}${c.direccion? ' · '+escapeHtml(c.direccion):''}</p>
+        ${c.notas?`<p style="color:var(--text-muted); margin:4px 0 0; font-size:12px;">${escapeHtml(c.notas)}</p>`:''}
+      </div>
+      <button class="btn-sm" data-del-cliente="${c.id}"><i class="ti ti-trash" style="margin-right:4px;"></i>Borrar</button>
+    </div>
+  `).join('');
+}
+
+function renderObras(){
+  const el = document.getElementById('lista-obras');
+  if(obras.length===0){ el.innerHTML = '<p style="color:var(--text-muted); font-size:13px;">Todavía no cargaste obras.</p>'; return; }
+  const ordenadas = [...obras].sort((a,b)=> (a.fecha||'9999').localeCompare(b.fecha||'9999'));
+  el.innerHTML = ordenadas.map(o=>`
+    <div class="card-row">
+      <div>
+        <p style="font-weight:500; margin:0 0 2px;">${escapeHtml(o.titulo)} <span class="badge badge-${o.estado}">${estadoLabel(o.estado)}</span></p>
+        <p style="color:var(--text-secondary); margin:0; font-size:13px;">${escapeHtml(clienteNombre(o.clienteId))}${o.fecha? ' · '+formatFecha(o.fecha)+(o.hora?' '+o.hora:''):''}${o.horas? ' · '+o.horas+'h est.':''}</p>
+        ${o.notas?`<p style="color:var(--text-muted); margin:4px 0 0; font-size:12px;">${escapeHtml(o.notas)}</p>`:''}
+      </div>
+      <div class="btn-row">
+        ${o.fecha?`<button class="btn-sm" data-cal-obra="${o.id}"><i class="ti ti-calendar-plus" style="margin-right:4px;"></i>Calendar</button>`:''}
+        <button class="btn-sm" data-edit-obra="${o.id}"><i class="ti ti-edit" style="margin-right:4px;"></i>Editar</button>
+        <button class="btn-sm" data-del-obra="${o.id}"><i class="ti ti-trash" style="margin-right:4px;"></i>Borrar</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderStats(){
+  document.getElementById('m-clientes').textContent = clientes.length;
+  document.getElementById('m-pendientes').textContent = obras.filter(o=>o.estado==='pendiente').length;
+  document.getElementById('m-agendadas').textContent = obras.filter(o=>o.estado==='agendado').length;
+  const horas = obras.filter(o=>o.estado!=='terminado').reduce((s,o)=>s+(Number(o.horas)||0),0);
+  document.getElementById('m-horas').textContent = Math.round(horas*10)/10;
+
+  const hoy = new Date().toISOString().slice(0,10);
+  const proximas = obras.filter(o=>o.fecha && o.fecha>=hoy).sort((a,b)=>a.fecha.localeCompare(b.fecha)).slice(0,5);
+  const el = document.getElementById('proximas');
+  if(proximas.length===0){ el.innerHTML=''; }
+  else{
+    el.innerHTML = '<p style="font-weight:500; font-size:15px; margin:0 0 10px;">Próximas visitas</p>' + proximas.map(o=>`
+      <div class="card-row">
+        <div>
+          <p style="font-weight:500; margin:0 0 2px;">${escapeHtml(o.titulo)}</p>
+          <p style="color:var(--text-secondary); margin:0; font-size:13px;">${escapeHtml(clienteNombre(o.clienteId))} · ${formatFecha(o.fecha)}${o.hora?' '+o.hora:''}</p>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  const enCurso = obras.filter(o=>o.estado==='en_curso');
+  const elCurso = document.getElementById('en-curso');
+  if(enCurso.length===0){ elCurso.innerHTML=''; return; }
+  const horasCurso = enCurso.reduce((s,o)=>s+(Number(o.horas)||0),0);
+  elCurso.innerHTML = `<p style="font-weight:500; font-size:15px; margin:0 0 10px;">Obras en curso (${enCurso.length}${horasCurso? ' · '+(Math.round(horasCurso*10)/10)+'h est.':''})</p>` + enCurso.map(o=>`
+    <div class="card-row">
+      <div>
+        <p style="font-weight:500; margin:0 0 2px;">${escapeHtml(o.titulo)}</p>
+        <p style="color:var(--text-secondary); margin:0; font-size:13px;">${escapeHtml(clienteNombre(o.clienteId))}${o.fecha? ' · '+formatFecha(o.fecha):''}${o.horas? ' · '+o.horas+'h est.':''}</p>
+        ${o.notas?`<p style="color:var(--text-muted); margin:4px 0 0; font-size:12px;">${escapeHtml(o.notas)}</p>`:''}
+      </div>
+    </div>
+  `).join('');
+}
+
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.view').forEach(v=>v.style.display='none');
+    document.getElementById('view-'+btn.dataset.tab).style.display='block';
+  });
+});
+document.querySelector('.tab-btn[data-tab="clientes"]').classList.add('active');
+
+document.getElementById('btn-add-cliente').addEventListener('click', async ()=>{
+  const nombre = document.getElementById('c-nombre').value.trim();
+  if(!nombre){ showErr('Ingresá un nombre.'); return; }
+  try{
+    await addDoc(collection(db,'users',uid,'clientes'), {
+      nombre,
+      telefono: document.getElementById('c-telefono').value.trim(),
+      direccion: document.getElementById('c-direccion').value.trim(),
+      notas: document.getElementById('c-notas').value.trim()
+    });
+    ['c-nombre','c-telefono','c-direccion','c-notas'].forEach(id=>document.getElementById(id).value='');
+  }catch(e){ showErr('No se pudo guardar el cliente: '+e.message, e); }
+});
+
+function resetObraForm(){
+  editingObraId = null;
+  ['o-titulo','o-horas','o-fecha','o-hora','o-notas'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('o-cliente').value='';
+  document.getElementById('o-estado').value='pendiente';
+  document.getElementById('o-form-title').textContent = 'Nueva obra / trabajo';
+  document.getElementById('btn-add-obra').innerHTML = '<i class="ti ti-plus" style="margin-right:4px;"></i>Agregar obra';
+  document.getElementById('btn-cancel-obra').style.display = 'none';
+}
+
+document.getElementById('btn-add-obra').addEventListener('click', async ()=>{
+  const clienteId = document.getElementById('o-cliente').value;
+  const titulo = document.getElementById('o-titulo').value.trim();
+  if(!clienteId || !titulo){ showErr('Elegí un cliente y un título.'); return; }
+  const campos = {
+    clienteId, titulo,
+    horas: document.getElementById('o-horas').value,
+    fecha: document.getElementById('o-fecha').value,
+    hora: document.getElementById('o-hora').value,
+    estado: document.getElementById('o-estado').value,
+    notas: document.getElementById('o-notas').value.trim()
+  };
+  try{
+    if(editingObraId){
+      await updateDoc(doc(db,'users',uid,'obras',editingObraId), campos);
+    } else {
+      await addDoc(collection(db,'users',uid,'obras'), campos);
+    }
+    resetObraForm();
+  }catch(e){ showErr('No se pudo guardar la obra.'); }
+});
+
+document.getElementById('btn-cancel-obra').addEventListener('click', resetObraForm);
+
+document.getElementById('lista-obras').addEventListener('click', async (e)=>{
+  const editId = e.target.closest('[data-edit-obra]')?.dataset.editObra;
+  const delId = e.target.closest('[data-del-obra]')?.dataset.delObra;
+  const calId = e.target.closest('[data-cal-obra]')?.dataset.calObra;
+
+  if(editId){
+    const o = obras.find(x=>x.id===editId);
+    if(!o) return;
+    editingObraId = editId;
+    document.getElementById('o-cliente').value = o.clienteId;
+    document.getElementById('o-titulo').value = o.titulo;
+    document.getElementById('o-horas').value = o.horas || '';
+    document.getElementById('o-fecha').value = o.fecha || '';
+    document.getElementById('o-hora').value = o.hora || '';
+    document.getElementById('o-estado').value = o.estado;
+    document.getElementById('o-notas').value = o.notas || '';
+    document.getElementById('o-form-title').textContent = 'Editar obra';
+    document.getElementById('btn-add-obra').innerHTML = '<i class="ti ti-check" style="margin-right:4px;"></i>Guardar cambios';
+    document.getElementById('btn-cancel-obra').style.display = 'inline-block';
+  }
+  if(delId){
+    try{ await deleteDoc(doc(db,'users',uid,'obras',delId)); }catch(e){ showErr('No se pudo borrar.'); }
+  }
+  if(calId){
+    const o = obras.find(x=>x.id===calId);
+    if(o) crearEventoCalendar(o);
+  }
+});
+
+document.getElementById('lista-clientes').addEventListener('click', async (e)=>{
+  const id = e.target.closest('[data-del-cliente]')?.dataset.delCliente;
+  if(!id) return;
+  try{ await deleteDoc(doc(db,'users',uid,'clientes',id)); }catch(e){ showErr('No se pudo borrar.'); }
+});
+
+async function asegurarTokenCalendar(){
+  if(calendarAccessToken) return calendarAccessToken;
+  const result = await signInWithPopup(auth, provider);
+  const cred = GoogleAuthProvider.credentialFromResult(result);
+  calendarAccessToken = cred.accessToken;
+  return calendarAccessToken;
+}
+
+async function crearEventoCalendar(o){
+  try{
+    const token = await asegurarTokenCalendar();
+    const fecha = o.fecha;
+    const hora = o.hora || '09:00';
+    const start = new Date(`${fecha}T${hora}:00`);
+    const durHoras = Number(o.horas) > 0 ? Number(o.horas) : 1;
+    const end = new Date(start.getTime() + durHoras*60*60*1000);
+    const event = {
+      summary: `Visita: ${o.titulo} (${clienteNombre(o.clienteId)})`,
+      description: o.notas || '',
+      start: { dateTime: start.toISOString() },
+      end: { dateTime: end.toISOString() }
+    };
+    const resp = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(event)
+    });
+    if(!resp.ok){
+      if(resp.status === 401){ calendarAccessToken = null; showErr('La sesión de Calendar venció, tocá el botón de nuevo.'); return; }
+      throw new Error('Error '+resp.status);
+    }
+    const data = await resp.json();
+    if(data.htmlLink) window.open(data.htmlLink, '_blank');
+  }catch(e){ showErr('No se pudo crear el evento en Calendar.'); }
+}
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=> navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
